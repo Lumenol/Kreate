@@ -1162,4 +1162,8 @@
     <string name="library_filters_refresh_running">Refreshing in the background…</string>
     <string name="library_filters_refresh_already">Already refreshing: it goes on where it is</string>
     <string name="library_filters_refresh_never">Never</string>
+    <string name="backup_for_migration">Backup for migration</string>
+    <string name="backup_for_migration_description">Save every profile and the list of downloaded songs to move to the new Kreate</string>
+    <string name="backup_for_migration_saved">Backup for migration saved</string>
+    <string name="backup_for_migration_failed">Couldn\'t save the backup for migration</string>
 </resources>

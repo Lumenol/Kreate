@@ -7,23 +7,21 @@ import app.kreate.android.service.YoutubeInfo
 import app.kreate.android.service.player.PreviewPlayer
 import android.content.Context
 import android.database.sqlite.SQLiteConstraintException
-import android.net.ConnectivityManager
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.util.fastFilter
-import androidx.core.content.getSystemService
 import androidx.media3.common.C
 import androidx.media3.datasource.DataSpec
 import app.kreate.android.Preferences
 import app.kreate.android.R
+import app.kreate.android.service.innertube.InnerTubeX
 import app.kreate.android.utils.CharUtils
 import app.kreate.android.utils.ConnectivityUtils
 import app.kreate.android.utils.innertube.CURRENT_LOCALE
 import app.kreate.database.models.Format
 import co.touchlab.kermit.Logger
 import com.grack.nanojson.JsonWriter
-import com.metrolist.innertube.YouTube
-import com.metrolist.music.utils.YTPlayerUtils
-import com.metrolist.music.utils.cipher.CipherDeobfuscator
+import com.metrolist.innertubex.extraction.ExtractedStream
+import com.metrolist.innertubex.extraction.PlaybackTrackingData
 import io.ktor.client.HttpClient
 import io.ktor.client.request.head
 import io.ktor.http.URLBuilder
@@ -58,6 +56,7 @@ import org.koin.java.KoinJavaComponent.get
 import java.net.UnknownHostException
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.atomics.AtomicReference
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 
@@ -70,7 +69,7 @@ private const val METHOD_IOS = 2
  * This is created to reduce load to Room
  */
 private val justInserted = AtomicReference("")
-private val cachedStreamUrl = ConcurrentHashMap<String, CachedStream>()
+private val cachedStreamUrl = ConcurrentHashMap<String, ExtractedStream>()
 /**
  * One lock per song: the player and the downloader often ask for the same song
  * at the same moment, and both used to miss the cache and resolve it (one song
@@ -321,11 +320,8 @@ private suspend fun makeStreamCache(
  * @param quality of a download that has its own, `null` for the playback quality.
  * Each quality has its own cached url, so a download doesn't reuse the stream played.
  */
-private fun getPlayableUrl( songId: String, quality: AudioQualityFormat? = null ): YTPlayerUtils.PlaybackData = runBlocking( Dispatchers.IO ) {
+private fun getPlayableUrl( songId: String, quality: AudioQualityFormat? = null ): ExtractedStream = runBlocking( Dispatchers.IO ) {
     logger.v { "Processing $songId" }
-
-    if( !CipherDeobfuscator.isInitialized() )
-        CipherDeobfuscator.initialize( get(Context::class.java) )
 
     val urlKey = if( quality == null ) songId else "$songId#$quality"
     cachedOrNull( urlKey )?.let { return@runBlocking it }
@@ -338,11 +334,13 @@ private fun getPlayableUrl( songId: String, quality: AudioQualityFormat? = null 
     }
 }
 
-private fun cachedOrNull( songId: String ): YTPlayerUtils.PlaybackData? {
+private fun cachedOrNull( songId: String ): ExtractedStream? {
     val cached = cachedStreamUrl[songId] ?: return null
-    if( System.currentTimeMillis() < cached.expiresAtMillis ) {
+    // Handle expired url with 30secs offset
+    val expiresAt = cached.expiresAt
+    if( expiresAt == null || expiresAt - 30.seconds > Clock.System.now() ) {
         logger.d { "Stream url of $songId is cached" }
-        return cached.data
+        return cached
     }
 
     logger.d { "Cached stream url of $songId expired" }
@@ -350,33 +348,11 @@ private fun cachedOrNull( songId: String ): YTPlayerUtils.PlaybackData? {
     return null
 }
 
-private suspend fun resolvePlayableUrl( songId: String, quality: AudioQualityFormat?, urlKey: String ): YTPlayerUtils.PlaybackData {
+private suspend fun resolvePlayableUrl( songId: String, quality: AudioQualityFormat?, urlKey: String ): ExtractedStream {
     logger.i { "Resolving stream url of $songId" }
 
-    if( YouTube.visitorData == null )
-        YouTube.visitorData()
-               .onFailure { err ->
-                   logger.e( "", err )
-               }
-               .onSuccess {
-                   YouTube.visitorData = it
-                   logger.d { "Fetched visitorData: $it" }
-               }
-
-    val connManager = get<Context>(Context::class.java).getSystemService<ConnectivityManager>()!!
-    val audioQuality = quality ?: Preferences.AUDIO_QUALITY.value
-
-    val data = YTPlayerUtils.playerResponseForPlayback(
-        videoId = songId,
-        playlistId = null,
-        audioQuality = audioQuality,
-        connectivityManager = connManager
-    ).getOrThrow()
-    // Handle expired url with 30secs offset
-    val validFor = data.streamExpiresInSeconds.seconds - 30.seconds
-    cachedStreamUrl[urlKey] = CachedStream( data, System.currentTimeMillis() + validFor.inWholeMilliseconds )
-
-    return data
+    return InnerTubeX.extractStream( songId, quality ?: Preferences.AUDIO_QUALITY.value )
+                     .also { cachedStreamUrl[urlKey] = it }
 }
 //</editor-fold>
 
@@ -399,11 +375,12 @@ fun Scope.resolveInnertubeMedia( dataSpec: DataSpec ): DataSpec {
     val quality = runCatching {
         dataSpec.uri.getQueryParameter( DOWNLOAD_QUALITY_PARAM )?.let( AudioQualityFormat::valueOf )
     }.getOrNull()
-    val cache = getPlayableUrl( songId, quality )
-    if( !previewOnly ) saveFormat( songId, cache )
-    val length = cache.format.contentLength ?: C.LENGTH_UNSET.toLong()
+    val stream = getPlayableUrl( songId, quality )
+    if( !previewOnly ) saveFormat( songId, stream )
+    val length = stream.contentLengthBytes ?: C.LENGTH_UNSET.toLong()
     return dataSpec.buildUpon()
-                   .setUri(cache.streamUrl)
+                   .setUri( stream.audioUrl )
+                   .setHttpRequestHeaders( stream.headers )
                    .setLength( length )
                    .build()
 }
@@ -411,13 +388,12 @@ fun Scope.resolveInnertubeMedia( dataSpec: DataSpec ): DataSpec {
 /**
  * Saves the format of the stream being played. Without it, loudness normalization
  * had nothing to work with and a song could never show as fully cached: since the
- * resolver moved to YTPlayerUtils, the formats of online songs weren't saved at all.
+ * resolver moved to Metrolist's extractor, the formats of online songs weren't saved at all.
  */
-private fun saveFormat( songId: String, data: YTPlayerUtils.PlaybackData ) {
+private fun saveFormat( songId: String, stream: ExtractedStream ) {
     // Every range request of the same song comes through here
     if( songId == justInserted.load() ) return
 
-    val format = data.format
     CoroutineScope( Dispatchers.IO ).launch {
         // The song's row (written by upsertSongInfo) must exist first
         databaseWorker.join()
@@ -427,12 +403,12 @@ private fun saveFormat( songId: String, data: YTPlayerUtils.PlaybackData ) {
                 formatTable.upsert(
                     Format(
                         songId,
-                        format.itag,
-                        format.mimeType,
-                        format.bitrate.toLong(),
-                        format.contentLength,
-                        format.lastModified,
-                        (data.audioConfig?.loudnessDb ?: format.loudnessDb)?.toFloat()
+                        stream.itag,
+                        stream.mimeType,
+                        stream.bitrate?.toLong(),
+                        stream.contentLengthBytes,
+                        null,       // innertubex doesn't expose it, and nothing reads it
+                        stream.loudnessDb?.toFloat()
                     )
                 )
                 justInserted.store( songId )
@@ -461,16 +437,13 @@ fun clearAllCachedStreamUrls() = cachedStreamUrl.clear()
 const val DOWNLOAD_QUALITY_PARAM = "quality"
 
 /**
- * @return the url that registers a playback of [songId] on YouTube,
+ * @return what registers a playback of [songId] on YouTube,
  * `null` if its stream wasn't resolved online (offline cache, download...)
  */
-fun playbackTrackingUrlOf( songId: String ): String? =
-    cachedStreamUrl[songId]?.data?.playbackTracking?.videostatsPlaybackUrl?.baseUrl
+fun playbackTrackingOf( songId: String ): PlaybackTrackingData? = cachedStreamUrl[songId]?.playbackTracking
 
-private data class CachedStream(
-    val data: YTPlayerUtils.PlaybackData,
-    val expiresAtMillis: Long
-)
+/** @return the client whose url is used for [songId], `null` if none is cached */
+fun streamProfileOf( songId: String ): String? = cachedStreamUrl[songId]?.profileId
 
 private data class StreamCache(
     val cpn: String,

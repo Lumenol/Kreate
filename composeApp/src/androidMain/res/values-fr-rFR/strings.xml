@@ -1165,4 +1165,8 @@ Volume BAS : titre précédent</string>
     <string name="library_filters_refresh_running">Actualisation en arrière-plan…</string>
     <string name="library_filters_refresh_already">Actualisation déjà en cours : elle continue là où elle en est</string>
     <string name="library_filters_refresh_never">Jamais</string>
+    <string name="backup_for_migration">Sauvegarde pour migration</string>
+    <string name="backup_for_migration_description">Enregistre tous les profils et la liste des titres téléchargés pour passer au nouveau Kreate</string>
+    <string name="backup_for_migration_saved">Sauvegarde pour migration enregistrée</string>
+    <string name="backup_for_migration_failed">Impossible d\'enregistrer la sauvegarde pour migration</string>
 </resources>
