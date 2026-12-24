@@ -1,6 +1,7 @@
 package app.kreate.android.service.player
 
-import com.metrolist.music.utils.YTPlayerUtils
+import app.kreate.android.service.innertube.InnerTubeX
+import app.kreate.di.streamProfileOf
 import android.content.Context
 import android.media.audiofx.LoudnessEnhancer
 import android.widget.Toast
@@ -196,14 +197,13 @@ class ExoPlayerListener(
         logger.w { "re-resolving stream of $mediaId at ${position}ms (attempt $recoveryAttempts/$MAX_RECOVERY_ATTEMPTS)" }
 
         // The CDN refused the url (403): the next resolution skips the client that gave
-        // it (WEB_REMIX, served unchecked) for the fallback clients. Metrolist's service
-        // does this; without it both retries got the same refused url and every song was
+        // it. Without this, both retries got the same refused url and every song was
         // skipped. The first refusal of a streak also renews the playback session (stale
         // token or player code: what restarting the app fixed), then plays this same song
         // again from where it was: nothing is skipped meanwhile
-        if( error.isHttpForbidden() && YTPlayerUtils.onStreamRefused( mediaId ) ) {
+        if( error.isHttpForbidden() && InnerTubeX.onStreamRefused( mediaId, streamProfileOf( mediaId ) ) ) {
             CoroutineScope( Dispatchers.Main ).launch {
-                withContext( Dispatchers.IO ) { YTPlayerUtils.resetPlaybackSession() }
+                withContext( Dispatchers.IO ) { InnerTubeX.resetPlaybackSession() }
                 if( player.currentMediaItem?.mediaId != mediaId ) return@launch
                 clearCachedStreamUrlOf( mediaId )
                 player.seekTo( position )
@@ -339,7 +339,7 @@ class ExoPlayerListener(
         // A song plays: the next error starts a new count
         if( playbackState == Player.STATE_READY ) {
             skipsInARow = 0
-            YTPlayerUtils.onStreamPlayed()
+            InnerTubeX.onStreamPlayed()
         }
     }
 

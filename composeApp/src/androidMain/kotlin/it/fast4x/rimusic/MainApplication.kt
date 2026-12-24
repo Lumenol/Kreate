@@ -31,7 +31,6 @@ import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.request.crossfade
-import com.metrolist.innertube.YouTube
 import it.fast4x.innertube.Innertube as OldInnertube
 import io.ktor.client.HttpClient
 import it.fast4x.rimusic.utils.AppLifecycleTracker
@@ -58,9 +57,6 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
         setupLogging( koinLogger )
 
         Innertube.setProvider( InnertubeProvider() )
-        YouTube.cookie = Preferences.YOUTUBE_COOKIES.value
-        YouTube.visitorData = Preferences.YOUTUBE_VISITOR_DATA.value
-        YouTube.dataSyncId = Preferences.YOUTUBE_SYNC_ID.value
 
         // This module backs the YT Music home page and never received the
         // credentials, so its requests went out anonymous and YouTube answered

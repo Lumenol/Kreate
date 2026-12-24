@@ -4,7 +4,7 @@ import android.content.Context
 import android.widget.Toast
 import app.kreate.android.R
 import co.touchlab.kermit.Logger
-import com.metrolist.innertube.YouTube
+import app.kreate.android.service.innertube.InnerTubeX
 import it.fast4x.rimusic.ui.screens.settings.isYouTubeLoggedIn
 import it.fast4x.rimusic.utils.isNetworkConnected
 import me.knighthat.utils.Toaster
@@ -19,8 +19,8 @@ import me.knighthat.utils.Toaster
 suspend fun warnIfYouTubeLoginExpired( context: Context ) {
     if( !isYouTubeLoggedIn() || !isNetworkConnected( context ) ) return
 
-    YouTube.accountInfo().onFailure { err ->
-        if( err is NullPointerException || err is IndexOutOfBoundsException ) {
+    InnerTubeX.accountInfo().onFailure { err ->
+        if( err is NoSuchElementException ) {
             Logger.w( err, "YouTubeLogin" ) { "logged in, but YouTube returned no account" }
             Toaster.w( R.string.youtube_login_expired, Toast.LENGTH_LONG )
         }

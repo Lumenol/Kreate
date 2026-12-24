@@ -50,8 +50,8 @@ import app.kreate.android.utils.isLocalFile
 import app.kreate.android.widget.Widget
 import app.kreate.database.models.Event
 import app.kreate.di.CacheType
-import app.kreate.di.playbackTrackingUrlOf
-import com.metrolist.innertube.YouTube
+import app.kreate.di.playbackTrackingOf
+import app.kreate.android.service.innertube.InnerTubeX
 import it.fast4x.rimusic.ui.screens.settings.isYouTubeLoggedIn
 import co.touchlab.kermit.Logger
 import com.google.common.util.concurrent.MoreExecutors
@@ -420,14 +420,14 @@ class PlayerServiceModern:
     private fun reportPlaybackToYouTube( mediaId: String ) {
         if( !Preferences.YOUTUBE_REPORT_PLAYBACK.value || !isYouTubeLoggedIn() ) return
 
-        val url = playbackTrackingUrlOf( mediaId )
-        if( url == null ) {
+        val tracking = playbackTrackingOf( mediaId )
+        if( tracking?.playbackUrl == null ) {
             logger.d { "no playback tracking url for $mediaId, not reported to YouTube" }
             return
         }
 
         coroutineScope.launch( Dispatchers.IO ) {
-            YouTube.registerPlayback( playbackTracking = url )
+            InnerTubeX.registerPlayback( tracking )
                    .onSuccess { logger.d { "reported playback of $mediaId to YouTube" } }
                    .onFailure { logger.e( it ) { "failed to report playback of $mediaId to YouTube" } }
         }
