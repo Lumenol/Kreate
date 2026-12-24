@@ -145,7 +145,9 @@ fun BoxScope.ActionBar(
     val menuState = LocalMenuState.current
     val bottomMenu = LocalBottomMenu.current
 
-    val mediaItem = player.currentMediaItem ?: return
+    // Observed: read once, the menu and its actions stayed on the previous song
+    val currentMediaItem by player.currentMediaItemState.collectAsState()
+    val mediaItem = currentMediaItem ?: return
 
     val playerBackgroundColors by Preferences.PLAYER_BACKGROUND
     val blackGradient by Preferences.BLACK_GRADIENT
@@ -520,7 +522,7 @@ fun BoxScope.ActionBar(
                     val isSongMappedToPlaylist by remember( mediaItem.mediaId ) {
                         Database.songPlaylistMapTable.isMapped( mediaItem.mediaId )
                     }.collectAsState( false, Dispatchers.IO )
-                    val iconColor by remember {
+                    val iconColor by remember( mediaItem.mediaId ) {
                         derivedStateOf {
                             if ( isSongMappedToPlaylist && showPlaylistIndicator )
                                 if ( colorPaletteName == ColorPaletteName.PureBlack )
