@@ -91,9 +91,9 @@ internal data class InnertubeArtistImpl(
                                description = it
                        }
 
-                // This section contains Albums, Single & EPs, related Artists, and Playlists.
+                // This section contains Albums, Single & EPs, Videos, related Artists, and Playlists.
                 content.musicCarouselShelfRenderer
-                       ?.let( ::createModelSectionFrom )
+                       ?.let { createModelSectionFrom( it, withVideos = true ) }
                        ?.also( sections::add )
             }
 

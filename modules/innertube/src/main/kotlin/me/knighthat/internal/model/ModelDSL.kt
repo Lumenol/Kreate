@@ -8,7 +8,10 @@ import me.knighthat.innertube.response.MusicResponsiveListItemRenderer
 import me.knighthat.innertube.response.MusicShelfRenderer
 
 
-internal fun createModelSectionFrom( renderer: MusicCarouselShelfRenderer ): Section {
+/**
+ * @param withVideos whether videos are kept, they are left out by default
+ */
+internal fun createModelSectionFrom( renderer: MusicCarouselShelfRenderer, withVideos: Boolean = false ): Section {
     val header = renderer.header.musicCarouselShelfBasicHeaderRenderer
     val title = header.title.runs.firstOrNull()
     val browseEndpoint = title?.navigationEndpoint?.browseEndpoint
@@ -24,6 +27,11 @@ internal fun createModelSectionFrom( renderer: MusicCarouselShelfRenderer ): Sec
         }
 
         val mtwir = item.musicTwoRowItemRenderer ?: continue
+        if( withVideos && mtwir.navigationEndpoint?.watchEndpoint != null ) {
+            content.add( InnertubeVideoImpl.from( mtwir ) )
+            continue
+        }
+
         val item: InnertubeItem = when( mtwir.navigationEndpoint.pageType ) {
             PageType.ARTIST     -> InnertubeArtistImpl.from( mtwir )
             PageType.ALBUM      -> InnertubeAlbumImpl.from( mtwir )

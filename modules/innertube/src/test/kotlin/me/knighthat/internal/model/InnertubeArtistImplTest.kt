@@ -35,7 +35,7 @@ class InnertubeArtistImplTest {
                 "19.1M",
                 "19.1M subscribers",
                 "434M monthly audience",
-                6       // 7 in the response, "Videos" is not parsed
+                7
             ),
             Arguments.of(
                 "ytm/browse/endpoint_artist_non_music_response.json",
@@ -46,7 +46,7 @@ class InnertubeArtistImplTest {
                 null,
                 null,
                 null,
-                1       // 2 in the response, "Videos" is not parsed
+                2
             )
         )
     }

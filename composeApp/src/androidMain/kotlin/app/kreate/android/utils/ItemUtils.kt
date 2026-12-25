@@ -46,6 +46,7 @@ import me.knighthat.innertube.model.InnertubeArtist
 import me.knighthat.innertube.model.InnertubeItem
 import me.knighthat.innertube.model.InnertubePlaylist
 import me.knighthat.innertube.model.InnertubeSong
+import me.knighthat.innertube.model.InnertubeVideo
 import org.koin.compose.koinInject
 import kotlin.math.max
 import androidx.compose.foundation.layout.PaddingValues
@@ -376,6 +377,50 @@ object ItemUtils {
                         onLongClick = {
                             val page = MenuPage.Song(item.toMediaItem)
                             menu.show( page, true )
+                        }
+                    )
+
+                    is InnertubeVideo -> AlbumItem.VerticalStructure(
+                        widthDp = AlbumItem.thumbnailSize().width,
+                        thumbnail = {
+                            // Videos come as 16:9: crop them square like the other cards
+                            Box {
+                                AlbumItem.Thumbnail(
+                                    url = item.thumbnails.firstOrNull()?.url,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.padding( bottom = AlbumItem.VERTICAL_SPACING.dp )
+                                )
+                                PreviewButton( item.id, Modifier.padding( bottom = AlbumItem.VERTICAL_SPACING.dp ) ) {
+                                    // The artist's page doesn't give the length of videos
+                                    item.toMediaItem to 0L
+                                }
+                            }
+                        },
+                        firstLine = {
+                            AlbumItem.Title(
+                                title = item.name,
+                                values = albumIV,
+                                textAlign = TextAlign.Start,
+                                maxLines = 2
+                            )
+                        },
+                        secondLine = {
+                            AlbumItem.Artists(
+                                artistsText = item.artistsText,
+                                values = albumIV,
+                                textAlign = TextAlign.Start
+                            )
+                        },
+                        onClick = {
+                            player.stopRadio()
+                            if( isVideoEnabled() )
+                                player.playVideo( item.toMediaItem )
+                            else
+                                player.forcePlay( item.toMediaItem )
+                        },
+                        onLongClick = {
+                            hapticFeedback.performHapticFeedback( HapticFeedbackType.LongPress )
+                            menu.show( MenuPage.Song( item.toMediaItem ), true )
                         }
                     )
 

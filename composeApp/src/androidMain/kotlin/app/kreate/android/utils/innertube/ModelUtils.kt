@@ -18,6 +18,7 @@ import me.knighthat.innertube.model.InnertubeAlbum
 import me.knighthat.innertube.model.InnertubeArtist
 import me.knighthat.innertube.model.InnertubePlaylist
 import me.knighthat.innertube.model.InnertubeSong
+import me.knighthat.innertube.model.InnertubeVideo
 
 val InnertubeSong.toSong: Song
     get() = Song(
@@ -45,6 +46,26 @@ val InnertubeSong.toMediaItem: MediaItem
                                               EXPLICIT_BUNDLE_TAG to isExplicit,
                                               "artistNames" to artists.fastMap { it.text },
                                               "artistIds" to artists.fastMapNotNull { it.navigationEndpoint?.browseEndpoint?.browseId }
+                                          )
+                                      )
+                                      .build()
+                     )
+                     .setMediaId( id )
+                     .setUri( id.toUri() )
+                     .build()
+
+val InnertubeVideo.toMediaItem: MediaItem
+    get() = MediaItem.Builder()
+                     .setMediaMetadata(
+                         MediaMetadata.Builder()
+                                      .setTitle( name )
+                                      .setArtist( artistsText )
+                                      .setArtworkUri( thumbnails.firstOrNull()?.url?.toUri() )
+                                      .setExtras(
+                                          bundleOf(
+                                              "artistNames" to artists.fastMap { it.text },
+                                              "artistIds" to artists.fastMapNotNull { it.navigationEndpoint?.browseEndpoint?.browseId },
+                                              "isVideo" to true
                                           )
                                       )
                                       .build()
