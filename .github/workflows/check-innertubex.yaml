@@ -1,0 +1,43 @@
+name: Check innertubex release
+
+# modules/innertubex plays the songs and breaks first when YouTube changes something.
+# It is a copy, so Dependabot can't see it: this opens an issue when a new version is out.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1'  # 6AM every Monday
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    name: Compare with upstream
+    if: github.repository == 'Lumenol/Kreate'
+    runs-on: ubuntu-latest
+
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      UPSTREAM: MetrolistGroup/innertubex
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Open an issue for a new version
+        run: |
+          current=$(grep -oP '^- Version: `\K[^`]+' modules/innertubex/VENDORED.md)
+          latest=$(gh api "repos/$UPSTREAM/releases/latest" --jq .tag_name)
+          echo "Vendored: $current, latest: $latest"
+          [ "$current" = "$latest" ] && exit 0
+
+          title="Mettre à jour innertubex vers $latest"
+          existing=$(gh issue list --state all --limit 500 --json title --jq '.[].title')
+          grep -qxF "$title" <<< "$existing" && { echo "Already reported"; exit 0; }
+
+          gh issue create --title "$title" --body "Le moteur de lecture intégré est en $current, $latest est sortie.
+
+          - Changements : https://github.com/$UPSTREAM/compare/$current...$latest
+          - Marche à suivre : \`modules/innertubex/VENDORED.md\`"

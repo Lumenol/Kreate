@@ -1,12 +1,20 @@
 package me.knighthat.internal.model
 
+import io.ktor.client.engine.mock.toByteArray
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 import me.knighthat.innertube.Innertube
 import me.knighthat.innertube.InnertubeProvider
+import me.knighthat.innertube.JSON
 import me.knighthat.innertube.decode
 import me.knighthat.innertube.model.InnertubeAlbum
+import me.knighthat.innertube.readResource
 import me.knighthat.innertube.request.Localization
-import me.knighthat.innertube.response.InnertubeImplTest
-import me.knighthat.internal.InnertubeImpl
 import me.knighthat.internal.response.BrowseResponseImpl
 import me.knighthat.internal.response.MusicResponsiveListItemRendererImpl
 import me.knighthat.internal.response.MusicTwoRowItemRendererImpl
@@ -26,7 +34,50 @@ class InnertubeAlbumImplTest {
 
         @BeforeAll
         @JvmStatic
-        fun setup() = Innertube.setProvider( InnertubeProvider() )
+        fun setup() = Innertube.setProvider(
+            InnertubeProvider.recorded { request ->
+                val body = JSON.parseToJsonElement( request.body.toByteArray().decodeToString() )
+                albumPlaylistResponse( body.jsonObject.getValue( "browseId" ).jsonPrimitive.content )
+            }
+        )
+
+        /**
+         * The songs of an album come from its playlist. No such response was recorded,
+         * so this one is made of the songs in the album's own response.
+         */
+        private fun albumPlaylistResponse( browseId: String ): String {
+            val fileName = when( browseId ) {
+                "VLOLAK5uy_nl-XrT4Q4vuhtuzHGfIuY5a0Rao4J8LdM" -> "ytm/browse/album_browseResponse1.json"
+                "VLOLAK5uy_mV4Nb1vqzEvRAi-8yz-9Bd0YT5bkmoojI" -> "ytm/browse/album_browseResponse2.json"
+                else -> error( "unexpected playlist $browseId" )
+            }
+            val album = JSON.parseToJsonElement( readResource( fileName ) ).jsonObject
+            val songs = album.getValue( "contents" )
+                             .jsonObject.getValue( "twoColumnBrowseResultsRenderer" )
+                             .jsonObject.getValue( "secondaryContents" )
+                             .jsonObject.getValue( "sectionListRenderer" )
+                             .jsonObject.getValue( "contents" )
+                             .jsonArray.first()
+                             .jsonObject.getValue( "musicShelfRenderer" )
+                             .jsonObject.getValue( "contents" )
+
+            return buildJsonObject {
+                put( "responseContext", album.getValue( "responseContext" ) )
+                putJsonObject( "contents" ) {
+                    putJsonObject( "twoColumnBrowseResultsRenderer" ) {
+                        putJsonObject( "secondaryContents" ) {
+                            putJsonObject( "sectionListRenderer" ) {
+                                putJsonArray( "contents" ) {
+                                    addJsonObject {
+                                        putJsonObject( "musicPlaylistShelfRenderer" ) { put( "contents", songs ) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }.toString()
+        }
 
         @JvmStatic
         fun musicTwoRowItemRendererProvider(): Stream<Arguments> = Stream.of(
@@ -137,7 +188,7 @@ class InnertubeAlbumImplTest {
 
         if( subtitle != null ) {
             assertNotNull( album.subtitle )
-            assertEquals( subtitle, album.subtitle )
+            assertEquals( subtitle, album.subtitle?.runs?.joinToString( "" ) { it.text } )
         } else
             assertNull( album.subtitle )
 
@@ -198,7 +249,7 @@ class InnertubeAlbumImplTest {
                            "2025",
                            null,
                            null,
-                           null,
+                           "Single • Tropical Tide, Madom & Exed • 2025",
                            0,
                            0
                        )

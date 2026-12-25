@@ -59,7 +59,11 @@ jobs:
           restore-keys: gradle-${{ runner.os }}-
 
       - name: Run unit tests
-        run: ./gradlew :composeApp:testGithubUniversalNightlyReleaseUnitTest
+        run: >-
+          ./gradlew --continue
+          :composeApp:testGithubUniversalNightlyReleaseUnitTest
+          :innertube:test
+          :innertubex:desktopTest
 
       - name: Build with Gradle
         run: ./gradlew assembleGithubUniversalNightlyRelease

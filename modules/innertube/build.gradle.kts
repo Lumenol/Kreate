@@ -22,7 +22,7 @@ dependencies {
     testImplementation( libs.kotlin.reflect )
 
     testImplementation( libs.bundles.ktor )
-    testImplementation( libs.okhttp3.logging.interceptor )
+    testImplementation( libs.ktor.client.mock )
 
     compileOnly( libs.lombok )
     annotationProcessor( libs.lombok )
@@ -36,5 +36,8 @@ dependencies {
 }
 
 tasks.test {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        // Tests that call YouTube fail for reasons unrelated to the code: they run on demand
+        if( !project.hasProperty( "networkTests" ) ) excludeTags( "network" )
+    }
 }
