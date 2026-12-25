@@ -1,5 +1,5 @@
 // Vendored from https://github.com/MetrolistGroup/innertubex (see VENDORED.md).
-// Build script rewritten for Kreate: Kreate's catalog/plugins, AGP 8.x, Android + JVM targets only.
+// Build script rewritten for Kreate: Kreate's catalog/plugins, AGP 9.x, Android + JVM targets only.
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
