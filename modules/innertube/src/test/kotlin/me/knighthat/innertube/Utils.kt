@@ -13,3 +13,7 @@ val JSON: Json = Json {
 
 @OptIn(ExperimentalSerializationApi::class)
 inline fun <reified T> InputStream.decode(): T? = JSON.decodeFromStream( this )
+
+fun readResource( fileName: String ): String =
+    requireNotNull( ClassLoader.getSystemResourceAsStream( fileName ) ) { "missing $fileName" }
+        .use { it.readBytes().decodeToString() }
