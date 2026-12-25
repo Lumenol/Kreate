@@ -129,7 +129,7 @@ internal data class InnertubeAlbumImpl(
                                                          ?.sectionListRenderer
                                                          ?.contents
                                                          ?.mapNotNull {
-                                                             it.musicCarouselShelfRenderer?.let( ::createModelSectionFrom )
+                                                             it.musicCarouselShelfRenderer?.let { shelf -> createModelSectionFrom( shelf ) }
                                                          }
                                                          .orEmpty()
             //</editor-fold>

@@ -34,7 +34,7 @@ data class HomePageImpl(
             ) { "BrowseResponse doesn't contain content" }
             val sections: List<Section> = renderer.contents
                                                   .mapNotNull( SectionListRenderer.Content::musicCarouselShelfRenderer )
-                                                  .map( ::createModelSectionFrom )
+                                                  .map { createModelSectionFrom( it ) }
             val continuations = renderer.continuations
 
             return HomePageImpl(sections, thumbnails, continuations, visitorData)

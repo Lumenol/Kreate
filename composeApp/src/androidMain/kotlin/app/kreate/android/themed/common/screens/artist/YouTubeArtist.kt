@@ -108,6 +108,7 @@ import me.knighthat.innertube.Constants
 import me.knighthat.innertube.model.InnertubeAlbum
 import me.knighthat.innertube.model.InnertubeArtist
 import me.knighthat.innertube.model.InnertubeSong
+import me.knighthat.innertube.model.InnertubeVideo
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -138,7 +139,10 @@ private fun LazyListScope.renderSections(
             )
 
             // TODO: Add support for playlists
-            if( section.browseId != null && section.contents.fastAll { it is InnertubeSong || it is InnertubeAlbum} )
+            // The lives lead to another page of the artist, only playlists of videos can be shown
+            val canSeeAll = section.contents.fastAll { it is InnertubeSong || it is InnertubeAlbum }
+                    || ( section.contents.fastAll { it is InnertubeVideo } && section.browseId.orEmpty().startsWith( "VL" ) )
+            if( section.browseId != null && canSeeAll )
                 BasicText(
                     text = stringResource( R.string.word_see_all ),
                     style = typography().xs.semiBold.copy( colorPalette().textSecondary ),
@@ -147,7 +151,7 @@ private fun LazyListScope.renderSections(
                                        .clickable {
                         val path = "${section.browseId}?params=${section.params}"
 
-                        val route: NavRoutes = if( section.contents.fastAll { it is InnertubeSong } )
+                        val route: NavRoutes = if( section.contents.fastAll { it is InnertubeSong || it is InnertubeVideo } )
                             NavRoutes.YT_PLAYLIST
                         else if( section.contents.fastAll { it is InnertubeAlbum } )
                             NavRoutes.artistAlbums

@@ -442,7 +442,7 @@ internal class InnertubeImpl: Innertube {
         val sections = requireNotNull(
             content.contents
                         .mapNotNull(SectionListRenderer.Content::musicCarouselShelfRenderer)
-                        .map( ::createModelSectionFrom )
+                        .map { createModelSectionFrom( it ) }
         ) { "failed to convert content to sections" }
         val continuation = content.continuations
 
