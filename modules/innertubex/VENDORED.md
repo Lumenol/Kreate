@@ -5,7 +5,7 @@
 - License: GPL-3.0 (see `LICENSE`)
 
 ## Local changes
-- `build.gradle.kts` rewritten to use Kreate's version catalog, AGP 8.x (`androidLibrary {}`) and compileSdk from the catalog.
+- `build.gradle.kts` rewritten to use Kreate's version catalog, AGP 9.x (`androidLibrary {}`) and compileSdk from the catalog.
 - Only Android and JVM (`desktop`) targets are built; iOS/native sources, the harness, publishing, dokka, ktlint and API-validator setup were removed.
 - `androidHostTest` (needs `withHostTest`) is not built; `jvmCommonTest` is wired to `desktopTest` only.
 - `src/` is otherwise unmodified.
