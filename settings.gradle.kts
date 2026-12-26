@@ -6,6 +6,13 @@ pluginManagement {
         gradlePluginPortal()
         mavenCentral()
     }
+    // AGP 9.5.3 bundles R8 9.5.29, which miscompiles Compose code: pausing from
+    // the open player crashed release builds (#115). Remove this block once AGP
+    // ships R8 9.5.39 or newer.
+    buildscript {
+        repositories { google() }
+        dependencies { classpath("com.android.tools:r8:9.5.39") }
+    }
 }
 
 dependencyResolutionManagement {
